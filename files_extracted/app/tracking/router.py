@@ -172,7 +172,13 @@ async def save_term(cycle_id: int, number: int, data: TermSave,
             row = TrackingExam(term_id=term.id, student_id=entry.student_id)
             db.add(row)
         row.score = entry.score
-        changes.append({"student_id": entry.student_id, "before": before, "after": entry.score})
+        change = {"student_id": entry.student_id, "before": before, "after": entry.score}
+        for field in ("score_2", "score_3"):
+            if field in entry.model_fields_set:
+                new = getattr(entry, field)
+                change[f"before_{field}"], change[f"after_{field}"] = getattr(row, field), new
+                setattr(row, field, new)
+        changes.append(change)
     await db.flush()
     if data.publish:
         svc.require_term_complete(await svc.snapshot(db, cycle, students), number)

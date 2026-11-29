@@ -76,7 +76,7 @@ async def snapshot(db, cycle, students):
         "weeks": [record(w, ("id", "number", "starts_on", "published")) for w in weeks],
         "terms": [record(t, ("id", "number", "first_week", "last_week", "published")) for t in terms],
         "entries": [record(e, ("student_id", "week_id", *ACTIVITIES, "note")) for e in entries],
-        "exams": [record(e, ("student_id", "term_id", "score")) for e in exams],
+        "exams": [record(e, ("student_id", "term_id", "score", "score_2", "score_3")) for e in exams],
     }
 
 

@@ -50,7 +50,10 @@ class Publication(Mutation):
 
 class ExamEntry(Request):
     student_id: int = Field(gt=0)
-    score: float | None = Field(None, ge=0, le=60)
+    score: float | None = Field(None, ge=0, le=60)       # Vize 1
+    # Left out of the request = keep what is stored (an older client never erases them).
+    score_2: float | None = Field(None, ge=0, le=60)
+    score_3: float | None = Field(None, ge=0, le=60)
 
 
 class TermSave(Mutation):

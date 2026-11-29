@@ -228,3 +228,35 @@ async def test_foreign_week_id_cannot_be_used_in_another_cycle(client, register,
     a, b = await create(client, staff.headers), await create(client, staff.headers, section="B")
     foreign_week = await week(client, staff.headers, b)
     assert (await save(client, staff.headers, a, foreign_week, [grades(student.id)])).status_code == 404
+
+
+async def test_three_vize_scores_are_kept_but_only_the_first_counts_for_now(client, register, teacher):
+    student = await register()
+    staff = await teacher()
+    cycle = await create(client, staff.headers)
+    w1 = await week(client, staff.headers, cycle)
+    assert (await save(client, staff.headers, cycle, w1, [grades(student.id, 10)], publish=True)).status_code == 200
+    entry = {"student_id": student.id, "score": 50, "score_2": 41.5, "score_3": 7}
+    assert (await term(client, staff.headers, cycle, 1, 1, 1, [entry], publish=True)).status_code == 200
+
+    shown = (await state(client, staff.headers, cycle))
+    exam = shown["exams"][0]
+    assert (exam["score"], exam["score_2"], exam["score_3"]) == (50, 41.5, 7)
+    assert shown["results"][str(student.id)]["terms"][0]["total"] == 90      # Vize 1 only, as before
+
+    # An older client that sends only Vize 1 must not erase Vize 2 and 3.
+    assert (await term(client, staff.headers, cycle, 1, 1, 1,
+                       [{"student_id": student.id, "score": 55}], publish=True)).status_code == 200
+    exam = (await state(client, staff.headers, cycle))["exams"][0]
+    assert (exam["score"], exam["score_2"], exam["score_3"]) == (55, 41.5, 7)
+    # Sending null clears one on purpose; the range is checked.
+    assert (await term(client, staff.headers, cycle, 1, 1, 1,
+                       [{"student_id": student.id, "score": 55, "score_2": None}])).status_code == 200
+    assert (await state(client, staff.headers, cycle))["exams"][0]["score_2"] is None
+    for bad in ({"score_2": 61}, {"score_3": -1}):
+        assert (await term(client, staff.headers, cycle, 1, 1, 1,
+                           [{"student_id": student.id, "score": 55, **bad}])).status_code == 422
+
+    # Students never receive exam values, the extra ones included.
+    mine = (await client.get(f"/api/tracking/cycles/{cycle}/me", headers=student.headers)).json()
+    assert "exams" not in mine and "score_2" not in str(mine)

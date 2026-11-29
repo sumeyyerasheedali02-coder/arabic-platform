@@ -79,7 +79,9 @@ class TrackingExam(Base):
     id = Column(Integer, primary_key=True)
     term_id = Column(Integer, ForeignKey("takip_terms.id"), nullable=False)
     student_id = Column(Integer, ForeignKey("students.id"), nullable=False, index=True)
-    score = Column(Float)
+    score = Column(Float)           # Vize 1 (the only one before the extra ones were added)
+    score_2 = Column(Float)         # Vize 2: recorded, not counted in any result yet
+    score_3 = Column(Float)         # Vize 3: recorded, not counted in any result yet
 
 
 class TrackingAudit(Base):

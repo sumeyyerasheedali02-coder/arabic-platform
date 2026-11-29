@@ -111,6 +111,15 @@ async def _add_exercise_hidden_flag(conn: AsyncConnection) -> None:
             "ALTER TABLE exercises ADD COLUMN is_hidden BOOLEAN NOT NULL DEFAULT false"))
 
 
+async def _add_extra_exam_scores(conn: AsyncConnection) -> None:
+    """Two empty columns for Vize 2 and Vize 3. Existing rows keep every value they have."""
+    columns = await conn.run_sync(lambda sync: inspect(sync).get_columns("takip_exams"))
+    present = {column["name"] for column in columns}
+    for name in ("score_2", "score_3"):
+        if name not in present:
+            await conn.execute(text(f"ALTER TABLE takip_exams ADD COLUMN {name} FLOAT"))
+
+
 async def _unique_srs_cards(conn: AsyncConnection) -> None:
     # Of each student's copies of one word keep the one with the most review
     # progress (latest review, then most repetitions), then the oldest.
@@ -184,6 +193,8 @@ MIGRATIONS: tuple[tuple[str, MigrationAction], ...] = (
     # already there. Insert-only; nothing a student has done is touched.
     ("0010_supplementary_vocabulary", _add_supplementary_vocabulary),
     ("0011_student_practice_sessions", _add_practice_sessions),
+    # Vize 2 and Vize 3 beside the existing exam score (now Vize 1). Two new empty columns.
+    ("0012_exam_extra_scores", _add_extra_exam_scores),
 )
 
 _CREATE_LOG = text(

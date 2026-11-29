@@ -277,3 +277,24 @@ async def test_duplicate_review_cards_are_merged_before_the_unique_index(tmp_pat
             assert await apply_migrations(conn) == []
     finally:
         await old.dispose()
+
+
+async def test_exam_table_gains_two_empty_columns_and_keeps_every_existing_score(tmp_path):
+    old = create_async_engine(f"sqlite+aiosqlite:///{(tmp_path / 'before_vize.db').as_posix()}")
+    try:
+        async with old.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+            # The exam table as deployed: one score per student and term.
+            await conn.execute(text("DROP TABLE takip_exams"))
+            await conn.execute(text(
+                "CREATE TABLE takip_exams (id INTEGER PRIMARY KEY, term_id INTEGER NOT NULL, "
+                "student_id INTEGER NOT NULL, score FLOAT)"))
+            await conn.execute(text("INSERT INTO takip_exams VALUES (1, 1, 7, 42.5), (2, 1, 8, NULL)"))
+            await apply_migrations(conn)
+            rows = (await conn.execute(text(
+                "SELECT id, term_id, student_id, score, score_2, score_3 FROM takip_exams ORDER BY id"))).all()
+            assert [tuple(r) for r in rows] == [(1, 1, 7, 42.5, None, None), (2, 1, 8, None, None, None)]
+        async with old.begin() as conn:
+            assert await apply_migrations(conn) == []
+    finally:
+        await old.dispose()

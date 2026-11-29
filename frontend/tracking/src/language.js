@@ -27,6 +27,8 @@ const labels = {
   note: ['Öğretmen notu', 'ملاحظة الأستاذ'], total: ['Toplam', 'المجموع'],
   firstWeek: ['İlk hafta', 'أول أسبوع'], lastWeek: ['Son hafta', 'آخر أسبوع'],
   term: ['Dönem', 'الفصل'], activity: ['Etkinlik /40', 'الفعاليات /40'], exam: ['Vize /60', 'الامتحان /60'],
+  vize1: ['Vize 1 /60', 'فيزا 1 /60'], vize2: ['Vize 2 /60', 'فيزا 2 /60'], vize3: ['Vize 3 /60', 'فيزا 3 /60'],
+  vizeNote: ['Vize 2 ve Vize 3 kaydedilir; genel sonuca henüz dahil edilmez (hesaplama sonra belirlenecek). Sonuç şimdilik Vize 1 ile hesaplanır.', 'فيزا 2 وفيزا 3 تُحفظان ولا تدخلان في النتيجة بعد (طريقة الحساب تُحدَّد لاحقًا). النتيجة الآن تُحسب من فيزا 1 فقط.'],
   overall: ['Genel /100', 'التقييم العام /100'], passed: ['Başarılı', 'ناجح'], risk: ['Riskli', 'دون درجة النجاح'],
   incomplete: ['Eksik', 'غير مكتمل'], csv: ['CSV indir', 'تنزيل CSV'],
   emptyStudents: ['Bu şubede kayıtlı öğrenci yok.', 'لا يوجد طلاب مسجلون في هذه الشعبة.'],
