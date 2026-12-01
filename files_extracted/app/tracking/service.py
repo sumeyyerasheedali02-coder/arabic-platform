@@ -96,11 +96,16 @@ def require_week_complete(data, week_id):
 
 def results_for(data, student_id, *, published_only=False):
     entries = {e["week_id"]: e for e in data["entries"] if e["student_id"] == student_id}
-    exams = {e["term_id"]: e["score"] for e in data["exams"] if e["student_id"] == student_id}
+    own = {e["term_id"]: e for e in data["exams"] if e["student_id"] == student_id}
     terms = {t["number"]: t for t in data["terms"]}
     results = [term_result(terms.get(n), data["weeks"], entries,
-                           exams.get(terms[n]["id"]) if n in terms else None,
+                           own[terms[n]["id"]]["score"] if n in terms and terms[n]["id"] in own else None,
                            published_only=published_only) for n in (1, 2)]
+    # Vize 2/3 are shown next to the counted result, not yet part of it.
+    for number, result in zip((1, 2), results, strict=True):
+        if result is not None and number in terms and terms[number]["id"] in own:
+            exam = own[terms[number]["id"]]
+            result["exam_2"], result["exam_3"] = exam["score_2"], exam["score_3"]
     return {"terms": results, "overall": overall_result(results)}
 
 

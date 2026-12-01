@@ -249,6 +249,11 @@ async def test_three_vize_scores_are_kept_but_only_the_first_counts_for_now(clie
                        [{"student_id": student.id, "score": 55}], publish=True)).status_code == 200
     exam = (await state(client, staff.headers, cycle))["exams"][0]
     assert (exam["score"], exam["score_2"], exam["score_3"]) == (55, 41.5, 7)
+    # A published term shows the student their own Vize 2 and 3 beside the counted result.
+    mine = (await client.get(f"/api/tracking/cycles/{cycle}/me", headers=student.headers)).json()
+    shown_term = mine["results"]["terms"][0]
+    assert (shown_term["exam"], shown_term["exam_2"], shown_term["exam_3"], shown_term["total"]) == (55, 41.5, 7, 95)
+    assert "exams" not in mine and "terms" not in mine
     # Sending null clears one on purpose; the range is checked.
     assert (await term(client, staff.headers, cycle, 1, 1, 1,
                        [{"student_id": student.id, "score": 55, "score_2": None}])).status_code == 200
@@ -257,6 +262,6 @@ async def test_three_vize_scores_are_kept_but_only_the_first_counts_for_now(clie
         assert (await term(client, staff.headers, cycle, 1, 1, 1,
                            [{"student_id": student.id, "score": 55, **bad}])).status_code == 422
 
-    # Students never receive exam values, the extra ones included.
+    # Once the term is unpublished (the save above did that) the student sees none of it.
     mine = (await client.get(f"/api/tracking/cycles/{cycle}/me", headers=student.headers)).json()
-    assert "exams" not in mine and "score_2" not in str(mine)
+    assert mine["results"]["terms"][0] is None and "exams" not in mine
