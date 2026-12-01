@@ -176,8 +176,10 @@ async def test_terms_final_and_reediting_invalidates_publication(client, registe
     assert (await client.patch(f"/api/tracking/cycles/{cycle}/final-publication", headers=staff.headers,
                               json={"revision": revision, "published": True})).status_code == 200
     result = (await client.get(f"/api/tracking/cycles/{cycle}/me", headers=student.headers)).json()["results"]
-    assert result["terms"][0]["total"] == 100 and result["terms"][1]["total"] == 20
-    assert result["overall"]["score"] == 60
+    # Students see the activity average and the marks, but no term total or overall.
+    assert result["terms"][0] == {"activity": 40, "exam": 60, "exam_2": None, "exam_3": None}
+    assert result["terms"][1] == {"activity": 20, "exam": 0, "exam_2": None, "exam_3": None}
+    assert result["overall"] is None
     assert (await save(client, staff.headers, cycle, w1, [grades(student.id, 0)])).status_code == 200
     data = (await client.get(f"/api/tracking/cycles/{cycle}/me", headers=student.headers)).json()
     assert len(data["entries"]) == 1
@@ -252,7 +254,7 @@ async def test_three_vize_scores_are_kept_but_only_the_first_counts_for_now(clie
     # A published term shows the student their own Vize 2 and 3 beside the counted result.
     mine = (await client.get(f"/api/tracking/cycles/{cycle}/me", headers=student.headers)).json()
     shown_term = mine["results"]["terms"][0]
-    assert (shown_term["exam"], shown_term["exam_2"], shown_term["exam_3"], shown_term["total"]) == (55, 41.5, 7, 95)
+    assert shown_term == {"activity": 40, "exam": 55, "exam_2": 41.5, "exam_3": 7}
     assert "exams" not in mine and "terms" not in mine
     # Sending null clears one on purpose; the range is checked.
     assert (await term(client, staff.headers, cycle, 1, 1, 1,

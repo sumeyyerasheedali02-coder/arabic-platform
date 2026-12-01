@@ -220,7 +220,9 @@ async def my_results(cycle_id: int, account: Student = Depends(get_current_accou
                        and weekly_total(e) is not None]
     # Never return drafts/exam values/other students through the student's API.
     del data["terms"], data["exams"]
-    if not cycle.final_published:
-        results["overall"] = None
+    # Term totals and the overall result are not shown to students for now.
+    results["terms"] = [r and {k: v for k, v in r.items() if k != "total"}
+                        for r in results["terms"]]
+    results["overall"] = None
     data["results"] = results
     return data
